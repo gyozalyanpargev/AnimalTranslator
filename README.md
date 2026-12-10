@@ -23,10 +23,11 @@ pip install -r requirements.txt
 
 2. Запустите сервер:
 ```bash
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload OR
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 5050
 ```
 
-3. Откройте в браузере: `http://127.0.0.1:8000`
+3. Откройте в браузере: `http://127.0.0.1:5050`
 
 4. Запустите автотесты:
 ```bash
