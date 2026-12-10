@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnimalTranslator — Переводчик сигналов животных</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success-bg: #ecfdf5;
+      --success-text: #047857;
+      --warn-bg: #fffbeb;
+      --warn-text: #b45309;
+      --danger-bg: #fef2f2;
+      --danger-text: #b91c1c;
+      --badge-bg: #eff6ff;
+      --badge-text: #1d4ed8;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.34;
+      font-size: 12.2px;
+    }
+
+    .container { max-width: 1560px; margin: 0 auto; padding: 8px 14px; }
+
+    header.topbar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 8px 15px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 8px; box-shadow: var(--shadow); margin-bottom: 8px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 8px; background: var(--badge-bg); color: var(--primary);
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 14.5px; font-weight: 700; }
+    .brand p { margin: 0; font-size: 11px; color: var(--muted); }
+    .top-actions { display: flex; gap: 7px; }
+
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 5px 10px; border-radius: 8px; font-size: 11.8px; font-weight: 600; transition: all 0.15s ease;
+    }
+    button:hover { background: var(--surface-soft); }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; padding: 7px 11px; }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger-outline { color: var(--danger-text); border-color: #fecaca; }
+    button.danger-outline:hover { background: var(--danger-bg); }
+
+    .grid { display: grid; grid-template-columns: 335px 1fr; gap: 9px; align-items: start; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+    .grid > div:last-child { display: grid; grid-template-columns: 1.45fr 0.8fr; gap: 9px; align-items: start; }
+    @media (max-width: 1180px) { .grid > div:last-child { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 9px 12px; box-shadow: var(--shadow); margin-bottom: 9px;
+    }
+
+    .card-title {
+      margin: 0 0 7px; font-size: 13.2px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+
+    .species-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; margin-bottom: 0; }
+    #speciesSummary { display: none; }
+
+    .species-btn {
+      display: flex; align-items: center; justify-content: space-between; text-align: left;
+      padding: 5px 7px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-soft); font-size: 11.2px;
+    }
+    .species-btn.active { border-color: var(--primary); background: var(--badge-bg); }
+    .species-btn .badge { display: none; }
+    .species-meta small { display: block; color: var(--muted); font-weight: 400; font-size: 10.2px; }
+
+    label.field-label {
+      display: block; font-size: 10.2px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; margin: 6px 0 2.5px;
+    }
+
+    select, input[type="text"], textarea {
+      width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 11.8px; font-family: inherit; background: #fff; color: var(--text);
+    }
+    textarea { resize: vertical; min-height: 32px; height: 34px; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 3.5px; margin-top: 3.5px; }
+    .preset-chip { font-size: 10.8px; padding: 2.5px 7px; border-radius: 999px; background: var(--surface-soft); font-weight: 500; }
+
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 7.5px; border-radius: 999px;
+      font-size: 10.8px; font-weight: 600; background: var(--badge-bg); color: var(--badge-text);
+    }
+    .badge.success { background: var(--success-bg); color: var(--success-text); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge.danger { background: var(--danger-bg); color: var(--danger-text); }
+
+    .alert { padding: 7px 9px; border-radius: 8.5px; font-size: 11.8px; margin-bottom: 7px; border: 1px solid transparent; }
+    .alert.warn { background: var(--warn-bg); color: #78350f; border-color: #fde68a; }
+    .alert.danger { background: var(--danger-bg); color: var(--danger-text); border-color: #fecaca; }
+    .alert.info { background: var(--surface-soft); color: var(--text); border-color: var(--border); }
+
+    .split-summary {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: 8.5px; padding: 6px 9px; margin-bottom: 7px;
+    }
+    .split-item span { display: block; font-size: 9.8px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .split-item strong { font-size: 11.2px; }
+
+    .result-hero { border: 1px solid #bfdbfe; background: #f8fbff; border-radius: 8.5px; padding: 9px 11px; margin-bottom: 7px; }
+    .result-hero h3 { margin: 4.5px 0 2.5px !important; font-size: 14.2px !important; }
+    .result-hero p { margin: 0 0 5px !important; font-size: 12.2px !important; }
+    .confidence-bar-wrap { height: 4.5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 6px 0; }
+    .confidence-bar { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.3s ease; }
+    .steps-list { margin: 3.5px 0 0; padding-left: 15px; font-size: 11.2px; color: #334155; }
+    #methodologyNote { display: none; }
+
+    .alt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 5px; }
+    .alt-card { border: 1px solid var(--border); border-radius: 8.5px; padding: 7px 9px; background: var(--surface-soft); }
+
+    .adapt-box {
+      margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border);
+      display: grid; grid-template-columns: 102px 1fr auto; gap: 5.5px; align-items: center;
+    }
+
+    .source-item { padding: 6px 8px; border: 1px solid var(--border); border-radius: 7.5px; margin-bottom: 5.5px; background: var(--surface-soft); font-size: 11.2px; }
+    .source-item a { color: var(--primary); text-decoration: none; font-weight: 600; }
+    .muted { color: var(--muted); font-size: 11.2px; }
+    .hidden { display: none; }
+    .result-hero { padding: 7px 10px; margin-bottom: 5px; }
+    .adapt-box { margin-top: 5px; padding-top: 5px; }
+    .alt-card { padding: 5px 8px; }
+    .steps-list { line-height: 1.25; }
+    body, p, strong, li, summary, select, input, textarea, button { color: #000000 !important; }
+    button.primary { color: #ffffff !important; }
+    button.danger-outline { color: #991b1b !important; }
+    .muted, .species-meta small, .brand p, label.field-label, .split-item span { color: #1e293b !important; }
+    .steps-list, .source-item div, .alt-card div { color: #0f172a !important; }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🐾</div>
+        <div>
+          <h1>AnimalTranslator — Этологический переводчик сигналов</h1>
+          <p>Доказательная трактовка поведения и вокализаций на основе научных публикаций</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" onclick="simulateErrorTest()">Тест сбоя</button>
+        <button type="button" class="danger-outline" onclick="resetAdaptation()">Сброс адаптации</button>
+      </div>
+    </header>
+
+    <div id="globalNotice" class="alert info hidden"></div>
+
+    <div class="grid">
+      <!-- ЛЕВАЯ КОЛОНКА: Выбор вида и ввод сигнала -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Выбор вида животного</span>
+            <span class="badge" id="speciesCountBadge">5 видов</span>
+          </div>
+          <div id="speciesList" class="species-list"></div>
+          <div id="speciesSummary" class="muted"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Наблюдаемый сигнал и контекст</span>
+          </div>
+
+          <label class="field-label" for="signalType">Модальность сигнала</label>
+          <select id="signalType">
+            <option value="любой">Любой тип сигнала</option>
+            <option value="звук">Звук / вокализация</option>
+            <option value="поза">Поза / мимика</option>
+            <option value="движение">Движение / жест</option>
+          </select>
+
+          <label class="field-label" for="signalText">Описание сигнала (что делает животное)</label>
+          <textarea id="signalText" placeholder="Например: хвост трубой с загнутым кончиком..."></textarea>
+
+          <label class="field-label" for="contextText">Контекст ситуации (необязательно, но повышает точность)</label>
+          <input type="text" id="contextText" placeholder="Например: встреча хозяина у двери, у миски с едой..." />
+
+          <label class="field-label">Быстрые примеры для проверки</label>
+          <div class="presets">
+            <button type="button" class="preset-chip" onclick="applyPreset('cat','поза','хвост трубой и кончик загнут','встреча хозяина у двери')">🐱 Приветствие кошки</button>
+            <button type="button" class="preset-chip" onclick="applyPreset('dog','поза','собака зевает и облизывает нос','напряжение и громкий разговор')">🐶 Сигнал примирения</button>
+            <button type="button" class="preset-chip" onclick="applyPreset('crow','звук','резкое и частое карканье','рядом кошка у гнезда')">🐦‍⬛ Тревога вороны</button>
+            <button type="button" class="preset-chip" onclick="applyPreset('bee','движение','виляющий танец восьмеркой на сотах','разведка нектара в улье')">🐝 Танец пчелы</button>
+            <button type="button" class="preset-chip" onclick="applyPreset('dolphin','звук','серия коротких щелчков и свиста','охота в стае')">🐬 Нехватка данных</button>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <button type="button" class="primary" style="width:100%;" onclick="analyzeSignal(false)">Проанализировать сигнал по базе знаний</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА: Результат, сравнение и источники -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Результат анализа и сравнение гипотез</span>
+            <span class="badge" id="statusBadge">Ожидание ввода</span>
+          </div>
+
+          <div id="loadingState" class="alert info hidden">Выполняется поиск правил в структурированной базе и расчёт весов...</div>
+          <div id="errorState" class="alert danger hidden"></div>
+
+          <div id="emptyState" class="alert info">
+            Выберите вид животного слева и опишите наблюдаемый сигнал или нажмите на один из быстрых примеров для проверки логики.
+          </div>
+
+          <div id="analysisContent" class="hidden">
+            <div class="split-summary">
+              <div class="split-item">
+                <span>Вид и модальность</span>
+                <strong id="sumSpecies">—</strong>
+              </div>
+              <div class="split-item">
+                <span>Введённый сигнал</span>
+                <strong id="sumSignal">—</strong>
+              </div>
+              <div class="split-item">
+                <span>Контекст наблюдения</span>
+                <strong id="sumContext">—</strong>
+              </div>
+            </div>
+
+            <div id="insufficientBox" class="alert warn hidden">
+              <strong id="insufReason">Недостаточно проверенных данных</strong>
+              <p id="insufDisclaimer" style="margin:6px 0 0; font-size:13px;"></p>
+            </div>
+
+            <div id="primaryBox" class="result-hero hidden">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span class="badge success">Наиболее вероятная трактовка</span>
+                <strong id="primaryConfidenceBadge" style="font-size:15px; color:var(--primary);">Уверенность: 0%</strong>
+              </div>
+
+              <h3 id="primaryTitle" style="margin:10px 0 6px; font-size:18px;"></h3>
+              <p id="primaryMeaning" style="margin:0 0 10px; font-size:14px;"></p>
+
+              <div class="confidence-bar-wrap">
+                <div id="primaryBar" class="confidence-bar" style="width:0%;"></div>
+              </div>
+
+              <div style="font-size:13px; margin-bottom:8px;">
+                <strong>Источник:</strong> <span id="primarySource"></span>
+              </div>
+
+              <div id="adaptedWarning" class="alert warn hidden" style="margin:10px 0; padding:10px 12px; font-size:12px;"></div>
+
+              <details open style="margin-top:10px;">
+                <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--primary);">
+                  Показать прозрачный расчёт уверенности и правила
+                </summary>
+                <ul id="primarySteps" class="steps-list"></ul>
+                <p id="methodologyNote" class="muted" style="margin:8px 0 0; font-size:12px;"></p>
+              </details>
+
+              <div class="adapt-box">
+                <select id="adaptDelta">
+                  <option value="0.10">+0.10 (усилить)</option>
+                  <option value="0.15">+0.15 (сильно усилить)</option>
+                  <option value="-0.10">-0.10 (ослабить)</option>
+                  <option value="-0.15">-0.15 (сильно ослабить)</option>
+                </select>
+                <input type="text" id="adaptEvidence" placeholder="Обязательное обоснование или ссылка на наблюдение..." />
+                <button type="button" onclick="submitAdaptation()">Применить адаптацию</button>
+              </div>
+            </div>
+
+            <div id="alternativesSection" class="hidden">
+              <h4 style="margin:14px 0 8px; font-size:14px; color:var(--muted);">Альтернативные объяснения для сравнения</h4>
+              <div id="alternativesGrid" class="alt-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>4. Проверенные научные источники в базе (<span id="sourcesSpeciesName">—</span>)</span>
+          </div>
+          <div id="sourcesList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentSpeciesId = "cat";
+    let currentPrimaryRuleId = null;
+
+    async function loadSpecies() {
+      const res = await fetch("/api/species");
+      const data = await res.json();
+      const list = document.getElementById("speciesList");
+      list.innerHTML = "";
+      document.getElementById("speciesCountBadge").textContent = `${data.species.length} видов`;
+
+      data.species.forEach((sp) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `species-btn ${sp.id === currentSpeciesId ? "active" : ""}`;
+        btn.dataset.id = sp.id;
+        btn.innerHTML = `
+          <div class="species-meta">
+            <strong>${sp.icon} ${sp.name}</strong>
+            <small><em>${sp.latin_name}</em></small>
+          </div>
+          <span class="badge">${sp.id === "dolphin" ? "Нет правил" : "База EN/RU"}</span>
+        `;
+        btn.onclick = () => selectSpecies(sp.id);
+        list.appendChild(btn);
+      });
+
+      await selectSpecies(currentSpeciesId);
+    }
+
+    async function selectSpecies(speciesId) {
+      currentSpeciesId = speciesId;
+      document.querySelectorAll(".species-btn").forEach((el) => {
+        el.classList.toggle("active", el.dataset.id === speciesId);
+      });
+
+      const res = await fetch(`/api/species/${speciesId}`);
+      const detail = await res.json();
+      document.getElementById("speciesSummary").textContent = detail.species.summary;
+      document.getElementById("sourcesSpeciesName").textContent = detail.species.name;
+
+      const srcBox = document.getElementById("sourcesList");
+      if (!detail.sources.length) {
+        srcBox.innerHTML = `<div class="alert warn">Для вида «${detail.species.name}» в базе пока нет загруженных публикаций и правил трактовки.</div>`;
+      } else {
+        srcBox.innerHTML = detail.sources.map((s) => `
+          <div class="source-item">
+            <div><strong>${s.authors} (${s.year})</strong> — <a href="${s.url}" target="_blank" rel="noopener">${s.title}</a> <span class="muted">(${s.publication})</span></div>
+            <div style="margin-top:4px; color:#334155;">Вывод: ${s.key_finding}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function applyPreset(speciesId, type, signal, context) {
+      selectSpecies(speciesId).then(() => {
+        document.getElementById("signalType").value = type;
+        document.getElementById("signalText").value = signal;
+        document.getElementById("contextText").value = context;
+        analyzeSignal(false);
+      });
+    }
+
+    function simulateErrorTest() {
+      if (!document.getElementById("signalText").value.trim()) {
+        document.getElementById("signalText").value = "хвост трубой";
+      }
+      analyzeSignal(true);
+    }
+
+    async function analyzeSignal(simulateError = false) {
+      const signalText = document.getElementById("signalText").value.trim();
+      const contextText = document.getElementById("contextText").value.trim();
+      const signalType = document.getElementById("signalType").value;
+
+      if (!signalText) {
+        showNotice("Введите описание сигнала или выберите быстрый пример слева.", "warn");
+        return;
+      }
+
+      document.getElementById("emptyState").classList.add("hidden");
+      document.getElementById("errorState").classList.add("hidden");
+      document.getElementById("analysisContent").classList.add("hidden");
+      document.getElementById("loadingState").classList.remove("hidden");
+
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            species_id: currentSpeciesId,
+            signal_type: signalType,
+            signal_text: signalText,
+            context_text: contextText,
+            simulate_error: simulateError,
+          }),
+        });
+
+        const data = await res.json();
+        document.getElementById("loadingState").classList.add("hidden");
+
+        if (!res.ok) {
+          document.getElementById("statusBadge").textContent = "Ошибка модуля";
+          document.getElementById("statusBadge").className = "badge danger";
+          const errBox = document.getElementById("errorState");
+          errBox.textContent = data.detail || "Произошла ошибка при анализе.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
+        renderResult(data);
+      } catch (e) {
+        document.getElementById("loadingState").classList.add("hidden");
+        const errBox = document.getElementById("errorState");
+        errBox.textContent = "Сетевая ошибка при обращении к серверу.";
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    function renderResult(data) {
+      document.getElementById("analysisContent").classList.remove("hidden");
+      document.getElementById("sumSpecies").textContent = `${data.species.icon} ${data.species.name} (${data.input_summary.signal_type})`;
+      document.getElementById("sumSignal").textContent = data.input_summary.signal_text;
+      document.getElementById("sumContext").textContent = data.input_summary.context_text;
+
+      const insufBox = document.getElementById("insufficientBox");
+      const primaryBox = document.getElementById("primaryBox");
+      const altSec = document.getElementById("alternativesSection");
+      const badge = document.getElementById("statusBadge");
+
+      if (data.status === "insufficient_data") {
+        currentPrimaryRuleId = null;
+        badge.textContent = "Недостаточно данных";
+        badge.className = "badge warn";
+        insufBox.classList.remove("hidden");
+        primaryBox.classList.add("hidden");
+        altSec.classList.add("hidden");
+        document.getElementById("insufReason").textContent = data.reason;
+        document.getElementById("insufDisclaimer").textContent = data.scientific_disclaimer;
+        return;
+      }
+
+      insufBox.classList.add("hidden");
+      primaryBox.classList.remove("hidden");
+      badge.textContent = "Трактовка найдена";
+      badge.className = "badge success";
+
+      const p = data.primary;
+      currentPrimaryRuleId = p.rule_id;
+
+      document.getElementById("primaryTitle").textContent = p.title;
+      document.getElementById("primaryMeaning").textContent = p.meaning;
+      document.getElementById("primaryConfidenceBadge").textContent = `Уверенность: ${p.confidence_percent}%`;
+      document.getElementById("primaryBar").style.width = `${p.confidence_percent}%`;
+      document.getElementById("primarySource").textContent = `${p.source.authors} (${p.source.year}) — «${p.source.title}»`;
+
+      const adaptWarn = document.getElementById("adaptedWarning");
+      if (p.is_adapted) {
+        const sign = p.adaptation_delta > 0 ? "+" : "";
+        adaptWarn.textContent = `Внимание: вес правила скорректирован пользователем (${sign}${p.adaptation_delta}). Обоснование: «${p.adaptation_evidence}». Ограничение: пользовательская правка не является новым научным фактом.`;
+        adaptWarn.classList.remove("hidden");
+      } else {
+        adaptWarn.classList.add("hidden");
+      }
+
+      document.getElementById("primarySteps").innerHTML = p.explanation_steps
+        .map((st) => `<li>${st}</li>`)
+        .join("");
+      document.getElementById("methodologyNote").textContent =
+        `${data.confidence_methodology.formula}. ${data.confidence_methodology.meaning}`;
+
+      if (data.alternatives && data.alternatives.length) {
+        altSec.classList.remove("hidden");
+        document.getElementById("alternativesGrid").innerHTML = data.alternatives.map((alt) => `
+          <div class="alt-card">
+            <div style="display:flex; justify-content:space-between; gap:6px; align-items:center;">
+              <span class="badge">${alt.signal_type}</span>
+              <strong>${alt.confidence_percent}%</strong>
+            </div>
+            <div style="font-weight:700; margin:6px 0 4px; font-size:14px;">${alt.title}</div>
+            <div class="muted" style="font-size:13px;">${alt.meaning}</div>
+            <div class="muted" style="font-size:12px; margin-top:6px;">Источник: ${alt.source.authors} (${alt.source.year})</div>
+          </div>
+        `).join("");
+      } else {
+        altSec.classList.add("hidden");
+      }
+    }
+
+    async function submitAdaptation() {
+      if (!currentPrimaryRuleId) return;
+      const delta = parseFloat(document.getElementById("adaptDelta").value);
+      const evidence = document.getElementById("adaptEvidence").value.trim();
+
+      if (evidence.length < 5) {
+        showNotice("Для изменения веса трактовки укажите обоснование или ссылку на наблюдение (минимум 5 символов).", "warn");
+        return;
+      }
+
+      const res = await fetch("/api/adapt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rule_id: currentPrimaryRuleId,
+          delta: delta,
+          evidence: evidence,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showNotice(data.message, "info");
+        document.getElementById("adaptEvidence").value = "";
+        analyzeSignal(false);
+      } else {
+        showNotice(data.detail || "Ошибка при сохранении адаптации.", "warn");
+      }
+    }
+
+    async function resetAdaptation() {
+      const res = await fetch("/api/adapt/reset", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        showNotice(data.message, "info");
+        if (document.getElementById("signalText").value.trim()) {
+          analyzeSignal(false);
+        }
+      }
+    }
+
+    function showNotice(text, kind = "info") {
+      const box = document.getElementById("globalNotice");
+      box.textContent = text;
+      box.className = `alert ${kind}`;
+      box.classList.remove("hidden");
+      setTimeout(() => box.classList.add("hidden"), 5000);
+    }
+
+    loadSpecies();
+  </script>
+</body>
+</html>
